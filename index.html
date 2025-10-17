@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ludo Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .cell {
+            width: 40px;
+            height: 40px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .piece {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid white;
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .piece:hover {
+            transform: scale(1.1);
+        }
+
+        .piece.selectable {
+            animation: bounce 0.5s infinite;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+
+        .dice {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.1s;
+        }
+
+        .dice.rolling {
+            animation: roll 0.5s ease-in-out;
+        }
+
+        @keyframes roll {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .home-area {
+            border: 3px solid;
+            border-radius: 8px;
+        }
+
+        .piece-stack {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            place-items: center;
+            width: 100%;
+            height: 100%;
+            padding: 8px;
+            gap: 6px;
+            position: relative;
+        }
+
+
+        .safe-cell {
+            position: relative;
+        }
+
+        .safe-cell::before {
+            content: '★';
+            position: absolute;
+            color: gold;
+            font-size: 10px;
+            top: 2px;
+            left: 2px;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            position: absolute;
+            animation: confetti-fall 3s linear;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-purple-100 to-blue-100 min-h-screen p-4">
+    <div class="max-w-6xl mx-auto">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-800 mb-1">🎲 Ludo Game 🎲</h1>
+            <p class="text-gray-600">Classic Board Game for 2-4 Players</p>
+        </div>
+
+        <div class="flex flex-col lg:flex-row gap-6 items-start justify-center">
+            <div class="bg-white p-4 rounded-xl shadow-2xl">
+                <div id="board" class="grid grid-cols-15 gap-0 border-4 border-gray-800"
+                    style="width: 600px; height: 600px;"></div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-xl w-full lg:w-80">
+                <div class="text-center mb-3">
+                    <h2 class="text-xl font-bold mb-2">Game Controls</h2>
+
+                    <div id="currentPlayerDisplay"
+                        class="flex items-center justify-center gap-2 mb-2 p-2 rounded-lg transition-colors duration-300 bg-red-300">
+                        <p class="text-lg font-semibold text-white">Current Turn:</p>
+                        <p id="playerTurnText" class="text-lg text-white font-bold">Red</p>
+                    </div>
+
+
+                    <div class="mb-4">
+                        <div id="dice" class="dice mx-auto mb-4">🎲</div>
+                        <button id="rollBtn"
+                            class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg w-full transition">
+                            Roll Dice
+                        </button>
+                    </div>
+
+                    <div id="gameInfo" class="text-sm text-gray-600 mb-4 p-4 bg-gray-50 rounded-lg">
+                        <p>Roll the dice to start!</p>
+                    </div>
+                </div>
+
+                <div class="border-t pt-4">
+                    <h3 class="font-bold mb-3 text-center">Player Progress</h3>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between p-2 bg-red-100 rounded">
+                            <span class="flex items-center gap-2">
+                                <span class="w-4 h-4 bg-red-500 rounded-full"></span>
+                                Red
+                            </span>
+                            <span id="red-progress" class="font-bold">0/4</span>
+                        </div>
+                        <div class="flex items-center justify-between p-2 bg-green-100 rounded">
+                            <span class="flex items-center gap-2">
+                                <span class="w-4 h-4 bg-green-500 rounded-full"></span>
+                                Green
+                            </span>
+                            <span id="green-progress" class="font-bold">0/4</span>
+                        </div>
+                        <div class="flex items-center justify-between p-2 bg-yellow-100 rounded">
+                            <span class="flex items-center gap-2">
+                                <span class="w-4 h-4 bg-yellow-400 rounded-full"></span>
+                                Yellow
+                            </span>
+                            <span id="yellow-progress" class="font-bold">0/4</span>
+                        </div>
+                        <div class="flex items-center justify-between p-2 bg-blue-100 rounded">
+                            <span class="flex items-center gap-2">
+                                <span class="w-4 h-4 bg-blue-500 rounded-full"></span>
+                                Blue
+                            </span>
+                            <span id="blue-progress" class="font-bold">0/4</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t pt-4 mt-4">
+                    <label class="block mb-2 font-semibold">Number of Players:</label>
+                    <select id="playerCount" class="w-full p-2 border rounded mb-4">
+                        <option value="2">2 Players</option>
+                        <option value="3">3 Players</option>
+                        <option value="4" selected>4 Players</option>
+                    </select>
+                    <button id="restartBtn"
+                        class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg w-full transition">
+                        Restart Game
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="winModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-xl shadow-2xl text-center max-w-md">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 id="winnerText" class="text-3xl font-bold mb-4">Player Wins!</h2>
+            <p class="text-gray-600 mb-6">Congratulations on your victory!</p>
+            <button id="playAgainBtn"
+                class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
